@@ -82,7 +82,9 @@
                   "pm.test('Status 201', () => pm.response.to.have.status(201));",
                   "const body = pm.response.json();",
                   "pm.environment.set('user2Id', body.profile.userId);",
-                  "pm.environment.set('user2Username', pm.collectionVariables.get('genUsernameB'));"
+                  "pm.environment.set('user2Username', pm.collectionVariables.get('genUsernameB'));",
+                  "pm.test(\"Profilo creato per l’utente B\", () => { const b = pm.response.json(); pm.expect(b.profile.userName).to.eql(pm.collectionVariables.get('genUsernameB')); pm.expect(b.profile.teamId).to.eql(null); });",
+                  "pm.test(\"Recovery code emesso\", () => { pm.expect(pm.response.json().recoveryCode).to.be.a('string').and.not.empty; });"
                 ]
               }
             }
@@ -112,7 +114,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('HTTP 409 - username già in uso', () => pm.response.to.have.status(409));"
+                  "pm.test('HTTP 409 - username già in uso', () => pm.response.to.have.status(409));",
+                  "pm.test('Messaggio di errore', () => pm.expect(pm.response.json().error).to.eql(\"Username già utilizzato\"));"
                 ]
               }
             }
@@ -176,10 +179,12 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const prevId = Number(pm.environment.get('user2Id'));",
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
                   "pm.environment.set('user2Token', body.token);",
-                  "pm.environment.set('user2Id', body.id);"
+                  "pm.environment.set('user2Id', body.id);",
+                  "pm.test(\"Token e profilo utente\", () => { const b = pm.response.json(); pm.expect(b.token).to.be.a('string').and.not.empty; pm.expect(b.profileType).to.eql('USER'); pm.expect(b.id).to.eql(prevId); });"
                 ]
               }
             }
@@ -245,7 +250,8 @@
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
                   "pm.environment.set('judgeToken', body.token);",
-                  "pm.environment.set('judgeId', body.id);"
+                  "pm.environment.set('judgeId', body.id);",
+                  "pm.test(\"Token e profilo staff\", () => { const b = pm.response.json(); pm.expect(b.token).to.be.a('string').and.not.empty; pm.expect(b.profileType).to.eql('STAFF'); pm.expect(b.id).to.be.a('number'); });"
                 ]
               }
             }
@@ -278,7 +284,8 @@
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
                   "pm.environment.set('mentorToken', body.token);",
-                  "pm.environment.set('mentorId', body.id);"
+                  "pm.environment.set('mentorId', body.id);",
+                  "pm.test(\"Token e profilo staff\", () => { const b = pm.response.json(); pm.expect(b.token).to.be.a('string').and.not.empty; pm.expect(b.profileType).to.eql('STAFF'); pm.expect(b.id).to.be.a('number'); });"
                 ]
               }
             }
@@ -311,7 +318,8 @@
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
                   "pm.environment.set('mentor2Token', body.token);",
-                  "pm.environment.set('mentor2Id', body.id);"
+                  "pm.environment.set('mentor2Id', body.id);",
+                  "pm.test(\"Token e profilo staff\", () => { const b = pm.response.json(); pm.expect(b.token).to.be.a('string').and.not.empty; pm.expect(b.profileType).to.eql('STAFF'); pm.expect(b.id).to.be.a('number'); });"
                 ]
               }
             }
@@ -341,7 +349,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status 400 - credenziali non valide', () => pm.response.to.have.status(400));"
+                  "pm.test('Status 400 - credenziali non valide', () => pm.response.to.have.status(400));",
+                  "pm.test('Messaggio di errore', () => pm.expect(pm.response.json().error).to.eql(\"Credenziali non valide\"));"
                 ]
               }
             }
@@ -407,7 +416,10 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('HTTP 400', () => pm.response.to.have.status(400));"]
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Messaggio di errore', () => pm.expect(pm.response.json().error).to.eql(\"Credenziali di recupero non valide\"));"
+                ]
               }
             }
           ],
@@ -435,7 +447,10 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('HTTP 401', () => pm.response.to.have.status(401));"]
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Messaggio di errore', () => pm.expect(pm.response.json().error).to.eql(\"Non autenticato\"));"
+                ]
               }
             }
           ],
@@ -456,10 +471,12 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const prevToken = pm.environment.get('userToken'); const prevId = Number(pm.environment.get('userId'));",
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
                   "pm.environment.set('userToken', body.token);",
-                  "pm.environment.set('userId', body.id);"
+                  "pm.environment.set('userId', body.id);",
+                  "pm.test(\"Nuova sessione utente A\", () => { const b = pm.response.json(); pm.expect(b.token).to.be.a('string').and.not.empty; pm.expect(b.token).to.not.eql(prevToken); pm.expect(b.profileType).to.eql('USER'); pm.expect(b.id).to.eql(prevId); });"
                 ]
               }
             }
@@ -489,7 +506,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status 200 - logout su token gia invalidato non genera errore', () => pm.response.to.have.status(200));"
+                  "pm.test('Status 200 - logout su token gia invalidato non genera errore', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Risposta ok\", () => { pm.expect(pm.response.json().status).to.eql('ok'); });"
                 ]
               }
             }
@@ -688,7 +706,10 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('Status 401', () => pm.response.to.have.status(401));"]
+                "exec": [
+                  "pm.test('Status 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Messaggio di errore', () => pm.expect(pm.response.json().error).to.eql(\"Non autenticato\"));"
+                ]
               }
             }
           ],
@@ -709,7 +730,10 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Email aggiornata, stesso utente\", () => { const b = pm.response.json(); pm.expect(b.email).to.match(/^aggiornata_.+@example\\.com$/); pm.expect(b.userId).to.eql(Number(pm.environment.get('userId'))); });"
+                ]
               }
             }
           ],
@@ -742,7 +766,10 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('HTTP 401', () => pm.response.to.have.status(401));"]
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Messaggio di errore', () => pm.expect(pm.response.json().error).to.eql(\"Non autenticato\"));"
+                ]
               }
             }
           ],
@@ -763,10 +790,12 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const prevToken = pm.environment.get('userToken'); const prevId = Number(pm.environment.get('userId'));",
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
                   "pm.environment.set('userToken', body.token);",
-                  "pm.environment.set('userId', body.id);"
+                  "pm.environment.set('userId', body.id);",
+                  "pm.test(\"Nuova sessione utente A\", () => { const b = pm.response.json(); pm.expect(b.token).to.be.a('string').and.not.empty; pm.expect(b.token).to.not.eql(prevToken); pm.expect(b.profileType).to.eql('USER'); pm.expect(b.id).to.eql(prevId); });"
                 ]
               }
             }
@@ -796,8 +825,10 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const prevCode = pm.environment.get('recoveryCode');",
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
-                  "pm.environment.set('recoveryCode', pm.response.json().recoveryCode);"
+                  "pm.environment.set('recoveryCode', pm.response.json().recoveryCode);",
+                  "pm.test(\"Il codice è nuovo\", () => { const c = pm.response.json().recoveryCode; pm.expect(c).to.be.a('string').and.not.empty; pm.expect(c).to.not.eql(prevCode); });"
                 ]
               }
             }
@@ -879,7 +910,10 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('Status 400', () => pm.response.to.have.status(400));"]
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Messaggio di errore', () => pm.expect(pm.response.json().error).to.eql(\"Hackathon not found\"));"
+                ]
               }
             }
           ],
@@ -1078,7 +1112,8 @@
                   "if (pm.response.code === 201) {",
                   "    const body = pm.response.json();",
                   "    pm.environment.set('zeroHackathonId', body.hackathonId);",
-                  "}"
+                  "}",
+                  "pm.test(\"Nuovo hackathon con id distinto\", () => { const id = pm.response.json().hackathonId; pm.expect(id).to.be.a('number'); pm.expect(id).to.not.eql(Number(pm.environment.get('hackathonId'))); });"
                 ]
               }
             }
@@ -1109,7 +1144,8 @@
                   "if (pm.response.code === 201) {",
                   "    const body = pm.response.json();",
                   "    pm.environment.set('disposableHackathonId', body.hackathonId);",
-                  "}"
+                  "}",
+                  "pm.test(\"Nuovo hackathon con id distinto\", () => { const id = pm.response.json().hackathonId; pm.expect(id).to.be.a('number'); pm.expect(id).to.not.eql(Number(pm.environment.get('hackathonId'))); });"
                 ]
               }
             }
@@ -1135,7 +1171,10 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('HTTP 200', () => pm.response.to.have.status(200));"]
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Nessun corpo di risposta\", () => { pm.expect(pm.response.text()).to.eql(''); });"
+                ]
               }
             }
           ],
@@ -1155,7 +1194,10 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('HTTP 400', () => pm.response.to.have.status(400));"]
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Messaggio di errore', () => pm.expect(pm.response.json().error).to.eql(\"Hackathon not found\"));"
+                ]
               }
             }
           ],
@@ -1182,7 +1224,8 @@
                 "exec": [
                   "pm.test('Status 201', () => pm.response.to.have.status(201));",
                   "const body = pm.response.json();",
-                  "pm.environment.set('teamId', body.teamId);"
+                  "pm.environment.set('teamId', body.teamId);",
+                  "pm.test(\"Team creato\", () => { const b = pm.response.json(); pm.expect(b.teamId).to.be.a('number'); pm.expect(b.teamName).to.include(\"Team Rocket\"); });"
                 ]
               }
             }
@@ -1239,7 +1282,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 201', () => pm.response.to.have.status(201));",
-                  "pm.environment.set('invitationId', pm.response.json().invitationId);"
+                  "pm.environment.set('invitationId', pm.response.json().invitationId);",
+                  "pm.test(\"Invito creato\", () => { pm.expect(pm.response.json().invitationId).to.be.a('number'); });"
                 ]
               }
             }
@@ -1320,7 +1364,10 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('HTTP 400', () => pm.response.to.have.status(400));"]
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Messaggio di errore', () => pm.expect(pm.response.json().error).to.eql(\"Invito non valido o non autorizzato\"));"
+                ]
               }
             }
           ],
@@ -1402,7 +1449,10 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('HTTP 400', () => pm.response.to.have.status(400));"]
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Messaggio di errore', () => pm.expect(pm.response.json().error).to.eql(\"Invito non valido o non autorizzato\"));"
+                ]
               }
             }
           ],
@@ -1427,7 +1477,10 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('HTTP 400', () => pm.response.to.have.status(400));"]
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Messaggio di errore', () => pm.expect(pm.response.json().error).to.eql(\"Selezionare destinatari distinti e validi\"));"
+                ]
               }
             }
           ],
@@ -1597,7 +1650,10 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('HTTP 201', () => pm.response.to.have.status(201));"]
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test(\"Team creato\", () => { const b = pm.response.json(); pm.expect(b.teamId).to.be.a('number'); pm.expect(b.teamName).to.include(\"Team provvisorio\"); });"
+                ]
               }
             }
           ],
@@ -1679,7 +1735,8 @@
                   "if (pm.response.code === 201) {",
                   "    const body = pm.response.json();",
                   "    pm.environment.set('expelledTeamId', body.teamId);",
-                  "}"
+                  "}",
+                  "pm.test(\"Team creato\", () => { const b = pm.response.json(); pm.expect(b.teamId).to.be.a('number'); pm.expect(b.teamName).to.include(\"Team disciplina\"); });"
                 ]
               }
             }
@@ -1710,7 +1767,8 @@
                   "if (pm.response.code === 201) {",
                   "    const body = pm.response.json();",
                   "    pm.environment.set('zeroTeamId', body.teamId);",
-                  "}"
+                  "}",
+                  "pm.test(\"Team creato\", () => { const b = pm.response.json(); pm.expect(b.teamId).to.be.a('number'); pm.expect(b.teamName).to.include(\"Team premio zero\"); });"
                 ]
               }
             }
@@ -1798,7 +1856,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 201', () => pm.response.to.have.status(201));",
-                  "pm.environment.set('registrationId', pm.response.json().registrationId);"
+                  "pm.environment.set('registrationId', pm.response.json().registrationId);",
+                  "pm.test(\"Iscrizione corretta\", () => { const b = pm.response.json(); pm.expect(b.registrationId).to.be.a('number'); pm.expect(String(b.teamId)).to.eql(String(pm.environment.get('teamId'))); pm.expect(String(b.hackathonId)).to.eql(String(pm.environment.get('hackathonId'))); pm.expect(b.expelled).to.eql(false); });"
                 ]
               }
             }
@@ -1885,7 +1944,10 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('HTTP 201', () => pm.response.to.have.status(201));"]
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test(\"Iscrizione corretta\", () => { const b = pm.response.json(); pm.expect(b.registrationId).to.be.a('number'); pm.expect(String(b.teamId)).to.eql(String(pm.environment.get('expelledTeamId'))); pm.expect(String(b.hackathonId)).to.eql(String(pm.environment.get('hackathonId'))); pm.expect(b.expelled).to.eql(false); });"
+                ]
               }
             }
           ],
@@ -1910,7 +1972,10 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('HTTP 201', () => pm.response.to.have.status(201));"]
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test(\"Iscrizione corretta\", () => { const b = pm.response.json(); pm.expect(b.registrationId).to.be.a('number'); pm.expect(String(b.teamId)).to.eql(String(pm.environment.get('zeroTeamId'))); pm.expect(String(b.hackathonId)).to.eql(String(pm.environment.get('zeroHackathonId'))); pm.expect(b.expelled).to.eql(false); });"
+                ]
               }
             }
           ],
@@ -1967,7 +2032,10 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('HTTP 409', () => pm.response.to.have.status(409));"]
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Messaggio di errore', () => pm.expect(pm.response.json().error).to.eql(\"La prossima fase disponibile è RUNNING\"));"
+                ]
               }
             }
           ],
@@ -2082,7 +2150,10 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('HTTP 409', () => pm.response.to.have.status(409));"]
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Messaggio di errore', () => pm.expect(pm.response.json().error).to.eql(\"Nessuna sottomissione. Apri Invio sottomissione.\"));"
+                ]
               }
             }
           ],
@@ -2109,7 +2180,9 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
-                  "pm.environment.set('submissionId', pm.response.json().submissionId);"
+                  "pm.environment.set('submissionId', pm.response.json().submissionId);",
+                  "pm.test(\"Submission registrata\", () => { const b = pm.response.json(); pm.expect(b.submissionId).to.be.a('number'); pm.expect(b.registrationId).to.be.a('number'); pm.expect(b.content).to.include(\"Prima versione\"); pm.expect(b.submittedAt).to.be.a('string').and.not.empty; });",
+                  "pm.test(\"Collegata alla registrazione del team\", () => { pm.expect(String(pm.response.json().registrationId)).to.eql(String(pm.environment.get('registrationId'))); });"
                 ]
               }
             }
@@ -2139,7 +2212,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status 409 - usa update', () => pm.response.to.have.status(409));"
+                  "pm.test('Status 409 - usa update', () => pm.response.to.have.status(409));",
+                  "pm.test('Messaggio di errore', () => pm.expect(pm.response.json().error).to.eql(\"Sottomissione già inviata. Apri Modifica sottomissione.\"));"
                 ]
               }
             }
@@ -2228,7 +2302,10 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('HTTP 200', () => pm.response.to.have.status(200));"]
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Submission registrata\", () => { const b = pm.response.json(); pm.expect(b.submissionId).to.be.a('number'); pm.expect(b.registrationId).to.be.a('number'); pm.expect(b.content).to.include(\"Consegna del team C\"); pm.expect(b.submittedAt).to.be.a('string').and.not.empty; });"
+                ]
               }
             }
           ],
@@ -2258,7 +2335,8 @@
                   "if (pm.response.code === 200) {",
                   "    const body = pm.response.json();",
                   "    pm.environment.set('zeroSubmissionId', body.submissionId);",
-                  "}"
+                  "}",
+                  "pm.test(\"Submission registrata\", () => { const b = pm.response.json(); pm.expect(b.submissionId).to.be.a('number'); pm.expect(b.registrationId).to.be.a('number'); pm.expect(b.content).to.include(\"Consegna del team D\"); pm.expect(b.submittedAt).to.be.a('string').and.not.empty; });"
                 ]
               }
             }
@@ -2292,7 +2370,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 201', () => pm.response.to.have.status(201));",
-                  "pm.environment.set('supportRequestId', pm.response.json().requestId);"
+                  "pm.environment.set('supportRequestId', pm.response.json().requestId);",
+                  "pm.test(\"Richiesta aperta dal team\", () => { const b = pm.response.json(); pm.expect(b.requestId).to.be.a('number'); pm.expect(b.status).to.eql('OPEN'); pm.expect(String(b.teamId)).to.eql(String(pm.environment.get('teamId'))); pm.expect(String(b.hackathonId)).to.eql(String(pm.environment.get('hackathonId'))); pm.expect(b.message).to.include(\"Abbiamo bisogno di aiuto\"); pm.expect(b.bookings).to.be.an('array').that.is.empty; });"
                 ]
               }
             }
@@ -2399,7 +2478,10 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('HTTP 400', () => pm.response.to.have.status(400));"]
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Messaggio di errore', () => pm.expect(pm.response.json().error).to.eql(\"Richiesta di supporto non disponibile\"));"
+                ]
               }
             }
           ],
@@ -2577,7 +2659,10 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('HTTP 409', () => pm.response.to.have.status(409));"]
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Messaggio di errore', () => pm.expect(pm.response.json().error).to.eql(\"Proposta già prenotata\"));"
+                ]
               }
             }
           ],
@@ -2681,7 +2766,8 @@
                   "if (pm.response.code === 201) {",
                   "    const body = pm.response.json();",
                   "    pm.environment.set('cancelSupportId', body.requestId);",
-                  "}"
+                  "}",
+                  "pm.test(\"Richiesta aperta dal team\", () => { const b = pm.response.json(); pm.expect(b.requestId).to.be.a('number'); pm.expect(b.status).to.eql('OPEN'); pm.expect(String(b.teamId)).to.eql(String(pm.environment.get('teamId'))); pm.expect(String(b.hackathonId)).to.eql(String(pm.environment.get('hackathonId'))); pm.expect(b.message).to.include(\"Richiesta ritirabile\"); pm.expect(b.bookings).to.be.an('array').that.is.empty; });"
                 ]
               }
             }
@@ -2796,7 +2882,8 @@
                   "if (pm.response.code === 201) {",
                   "    const body = pm.response.json();",
                   "    pm.environment.set('violationReportId', body.reportId);",
-                  "}"
+                  "}",
+                  "pm.test(\"Segnalazione creata\", () => { pm.expect(pm.response.json().reportId).to.be.a('number'); });"
                 ]
               }
             }
@@ -2848,7 +2935,10 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('HTTP 400', () => pm.response.to.have.status(400));"]
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Messaggio di errore', () => pm.expect(pm.response.json().error).to.eql(\"Segnalazione personale non trovata\"));"
+                ]
               }
             }
           ],
@@ -2963,7 +3053,8 @@
                   "if (pm.response.code === 201) {",
                   "    const body = pm.response.json();",
                   "    pm.environment.set('rejectedReportId', body.reportId);",
-                  "}"
+                  "}",
+                  "pm.test(\"Segnalazione creata\", () => { pm.expect(pm.response.json().reportId).to.be.a('number'); });"
                 ]
               }
             }
@@ -3025,7 +3116,8 @@
                   "if (pm.response.code === 201) {",
                   "    const body = pm.response.json();",
                   "    pm.environment.set('withdrawnReportId', body.reportId);",
-                  "}"
+                  "}",
+                  "pm.test(\"Segnalazione creata\", () => { pm.expect(pm.response.json().reportId).to.be.a('number'); });"
                 ]
               }
             }
@@ -3051,7 +3143,10 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('HTTP 200', () => pm.response.to.have.status(200));"]
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Nessun corpo di risposta\", () => { pm.expect(pm.response.text()).to.eql(''); });"
+                ]
               }
             }
           ],
@@ -3076,7 +3171,8 @@
                   "if (pm.response.code === 201) {",
                   "    const body = pm.response.json();",
                   "    pm.environment.set('expulsionReportId', body.reportId);",
-                  "}"
+                  "}",
+                  "pm.test(\"Segnalazione creata\", () => { pm.expect(pm.response.json().reportId).to.be.a('number'); });"
                 ]
               }
             }
@@ -3494,7 +3590,10 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('HTTP 409', () => pm.response.to.have.status(409));"]
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Messaggio di errore', () => pm.expect(pm.response.json().error).to.eql(\"Nessuna valutazione da modificare\"));"
+                ]
               }
             }
           ],
@@ -3519,7 +3618,10 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('HTTP 409', () => pm.response.to.have.status(409));"]
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test(\"Messaggio di errore\", () => { const e = pm.response.json().error; pm.expect(e).to.include('Valutare tutte le ammonizioni del team'); pm.expect(e).to.include('[' + pm.environment.get('violationReportId') + ']'); });"
+                ]
               }
             }
           ],
@@ -3609,7 +3711,10 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('HTTP 409', () => pm.response.to.have.status(409));"]
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Messaggio di errore', () => pm.expect(pm.response.json().error).to.eql(\"Sottomissione già valutata. Apri Modifica valutazione.\"));"
+                ]
               }
             }
           ],
@@ -3853,7 +3958,10 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('HTTP 409', () => pm.response.to.have.status(409));"]
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Messaggio di errore', () => pm.expect(pm.response.json().error).to.eql(\"Winner already set to another team\"));"
+                ]
               }
             }
           ],
@@ -3903,7 +4011,10 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('HTTP 409', () => pm.response.to.have.status(409));"]
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Messaggio di errore', () => pm.expect(pm.response.json().error).to.eql(\"Eliminazione consentita solo prima dell'inizio e senza iscrizioni\"));"
+                ]
               }
             }
           ],
@@ -3927,6 +4038,7 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "if (pm.response.code === 200) {",
                   "    const body = pm.response.json();",
+                  "    pm.test(\"Vincitore registrato\", () => { pm.expect(body.status).to.eql('ok'); pm.expect(String(body.winnerTeamId)).to.eql(String(pm.environment.get('zeroTeamId'))); });",
                   "    pm.test(\"Evento concluso con la proclamazione\", () => pm.expect(body.phase).to.eql('CLOSED'));",
                   "    pm.test(\"Premio zero gestito\", () => pm.expect(body.prizePaid).to.eql('true'));",
                   "    pm.test(\"Riferimento interno per importo zero\", () => pm.expect(body.receiptId).to.eql('ZERO-' + Number(pm.environment.get('zeroHackathonId'))));",
@@ -3990,7 +4102,10 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Risposta ok\", () => { pm.expect(pm.response.json().status).to.eql('ok'); });"
+                ]
               }
             }
           ],
@@ -4014,7 +4129,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status 401 - sessione invalidata', () => pm.response.to.have.status(401));"
+                  "pm.test('Status 401 - sessione invalidata', () => pm.response.to.have.status(401));",
+                  "pm.test('Messaggio di errore', () => pm.expect(pm.response.json().error).to.eql(\"Non autenticato\"));"
                 ]
               }
             }
@@ -4045,11 +4161,13 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const prevToken = pm.environment.get('userToken'); const prevId = Number(pm.environment.get('userId'));",
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "if (pm.response.code === 200) {",
                   "    const body = pm.response.json();",
                   "    pm.environment.set('userToken', body.token);",
-                  "}"
+                  "}",
+                  "pm.test(\"Nuova sessione utente A\", () => { const b = pm.response.json(); pm.expect(b.token).to.be.a('string').and.not.empty; pm.expect(b.token).to.not.eql(prevToken); pm.expect(b.profileType).to.eql('USER'); pm.expect(b.id).to.eql(prevId); });"
                 ]
               }
             }
@@ -4074,7 +4192,10 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('HTTP 200', () => pm.response.to.have.status(200));"]
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Nessun corpo di risposta\", () => { pm.expect(pm.response.text()).to.eql(''); });"
+                ]
               }
             }
           ],
@@ -4101,7 +4222,10 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('HTTP 401', () => pm.response.to.have.status(401));"]
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Messaggio di errore', () => pm.expect(pm.response.json().error).to.eql(\"Non autenticato\"));"
+                ]
               }
             }
           ],
@@ -4121,7 +4245,10 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('HTTP 400', () => pm.response.to.have.status(400));"]
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Messaggio di errore', () => pm.expect(pm.response.json().error).to.eql(\"Credenziali non valide\"));"
+                ]
               }
             }
           ],
