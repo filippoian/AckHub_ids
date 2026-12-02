@@ -380,19 +380,21 @@ public class HackathonController {
     // La proclamazione viene salvata indipendentemente dall'erogazione del premio.
     @org.springframework.transaction.annotation.Transactional
     public Hackathon setWinner(long currentStaffId, long hackathonId, long teamId) {
+        return registerWinner(currentStaffId, hackathonId, teamId).event();
+    }
+
+    @org.springframework.transaction.annotation.Transactional
+    public WinnerRegistration registerWinner(long currentStaffId, long hackathonId, long teamId) {
         Hackathon hackathon = hackathonRepository.findByIdForUpdate(hackathonId)
                 .orElseThrow(() -> new IllegalArgumentException("Hackathon not found"));
         ensureOrganizer(currentStaffId, hackathonId, "Not authorized: only organizer can manage prize");
 
         Long existingWinnerTeamId = hackathon.getWinnerTeamId();
-        // Ripetere la stessa proclamazione non modifica il risultato né avvia pagamenti.
         if (existingWinnerTeamId != null) {
             if (existingWinnerTeamId == teamId) {
-                return hackathon;
+                return new WinnerRegistration(hackathon, false);
             }
-            if (existingWinnerTeamId != teamId) {
-                throw new IllegalStateException("Winner already set to another team");
-            }
+            throw new IllegalStateException("Winner already set to another team");
         }
 
         if (!hackathon.canEvaluate()) {
@@ -428,7 +430,10 @@ public class HackathonController {
         teamRepository.findById(teamId)
                 .orElseThrow(() -> new IllegalStateException("Winner team not found"));
         hackathon.setWinnerTeamId(teamId);
-        return hackathonRepository.save(hackathon);
+        return new WinnerRegistration(hackathonRepository.save(hackathon), true);
+    }
+
+    public record WinnerRegistration(Hackathon event, boolean newlyRegistered) {
     }
 
     // Eroga il premio se il winner e' gia' stato deciso.

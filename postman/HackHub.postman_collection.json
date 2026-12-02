@@ -3753,7 +3753,7 @@
           "response": []
         },
         {
-          "name": "Imposta il team vincitore",
+          "name": "Proclama il vincitore ed eroga il premio",
           "event": [
             {
               "listen": "test",
@@ -3764,7 +3764,10 @@
                   "if (pm.response.code === 200) {",
                   "    const body = pm.response.json();",
                   "    pm.test(\"Vincitore registrato\", () => pm.expect(body.winnerTeamId).to.eql(String(Number(pm.environment.get('teamId')))));",
-                  "    pm.test(\"Il premio deve ancora essere erogato\", () => pm.expect(body.prizePaid).to.eql('false'));",
+                  "    pm.test(\"Premio erogato con la proclamazione\", () => pm.expect(body.prizePaid).to.eql('true'));",
+                  "    pm.test(\"Evento concluso\", () => pm.expect(body.phase).to.eql('CLOSED'));",
+                  "    pm.test(\"Ricevuta valorizzata\", () => pm.expect(body.receiptId).to.be.a('string').that.is.not.empty);",
+                  "    pm.environment.set('receiptId', body.receiptId);",
                   "}"
                 ]
               }
@@ -3785,7 +3788,7 @@
           "response": []
         },
         {
-          "name": "Paga il premio al vincitore",
+          "name": "Ripete la proclamazione dello stesso vincitore",
           "event": [
             {
               "listen": "test",
@@ -3795,10 +3798,8 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "if (pm.response.code === 200) {",
                   "    const body = pm.response.json();",
-                  "    pm.environment.set('receiptId', body.receiptId);",
-                  "    pm.test(\"Premio erogato\", () => pm.expect(body.prizePaid).to.eql(true));",
-                  "    pm.test(\"Evento concluso\", () => pm.expect(body.phase).to.eql('CLOSED'));",
-                  "    pm.test(\"Ricevuta valorizzata\", () => pm.expect(body.receiptId).to.be.a(\"string\").that.is.not.empty);",
+                  "    pm.test(\"Premio già erogato\", () => pm.expect(body.prizePaid).to.eql('true'));",
+                  "    pm.test(\"Ricevuta invariata\", () => pm.expect(body.receiptId).to.eql(pm.environment.get('receiptId')));",
                   "}"
                 ]
               }
@@ -3807,9 +3808,14 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "X-Session-Token", "value": "{{organizerToken}}" }
+              { "key": "X-Session-Token", "value": "{{organizerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
             ],
-            "url": "{{baseUrl}}/api/staff/organizer/hackathons/{{hackathonId}}/pay-prize"
+            "url": "{{baseUrl}}/api/staff/organizer/hackathons/{{hackathonId}}/winner",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"teamId\": {{teamId}}\n}"
+            }
           },
           "response": []
         },
@@ -3917,7 +3923,15 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('HTTP 200', () => pm.response.to.have.status(200));"]
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const body = pm.response.json();",
+                  "    pm.test(\"Evento concluso con la proclamazione\", () => pm.expect(body.phase).to.eql('CLOSED'));",
+                  "    pm.test(\"Premio zero gestito\", () => pm.expect(body.prizePaid).to.eql('true'));",
+                  "    pm.test(\"Riferimento interno per importo zero\", () => pm.expect(body.receiptId).to.eql('ZERO-' + Number(pm.environment.get('zeroHackathonId'))));",
+                  "}"
+                ]
               }
             }
           ],
@@ -3936,7 +3950,7 @@
           "response": []
         },
         {
-          "name": "Chiude l’evento con premio zero",
+          "name": "Rilegge l’esito dell’erogazione con premio zero",
           "event": [
             {
               "listen": "test",

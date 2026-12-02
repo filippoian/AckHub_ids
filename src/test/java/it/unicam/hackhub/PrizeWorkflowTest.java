@@ -9,18 +9,24 @@ import it.unicam.hackhub.external.PaymentSystemStub;
 import it.unicam.hackhub.model.*;
 import it.unicam.hackhub.model.enums.*;
 import it.unicam.hackhub.repository.*;
+import it.unicam.hackhub.web.session.InMemorySessionStore;
+import it.unicam.hackhub.web.session.SessionPrincipal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Scanner;
 import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -32,6 +38,8 @@ class PrizeWorkflowTest {
     @Autowired TeamRegistrationRepository registrations;
     @Autowired SubmissionRepository submissions;
     @Autowired EvaluationRepository evaluations;
+    @Autowired InMemorySessionStore sessions;
+    @Autowired WebApplicationContext web;
     @MockitoBean PaymentSystem payment;
     long eventId;
     long teamId;
@@ -101,13 +109,32 @@ class PrizeWorkflowTest {
         verify(payment, times(2)).payPrize(eq(eventId), any(BigDecimal.class), eq(teamName));
     }
 
-    @Test void serviceExceptionDoesNotUndoPreviouslyCommittedProclamation() {
-        controller.setWinner(901, eventId, teamId);
-        when(payment.payPrize(eq(eventId), any(BigDecimal.class), eq(teamName))).thenThrow(new IllegalStateException("Servizio indisponibile"));
-        assertThrows(IllegalStateException.class, () -> controller.payPrize(901, eventId));
+    @Test void restProclamationKeepsWinnerWhenPaymentServiceIsUnavailable() throws Exception {
+        when(payment.payPrize(eq(eventId), any(BigDecimal.class), eq(teamName)))
+                .thenThrow(new IllegalStateException("Servizio indisponibile"))
+                .thenReturn(true);
+        when(payment.getLastReceiptId()).thenReturn("receipt-after-retry");
+        var client = MockMvcBuilders.webAppContextSetup(web).build();
+        String token = sessions.create(new SessionPrincipal(SessionPrincipal.ProfileType.STAFF, 901));
+        String path = "/api/staff/organizer/hackathons/" + eventId;
+        String candidate = "{\"teamId\":" + teamId + "}";
+
+        client.perform(post(path + "/winner").header("X-Session-Token", token)
+                .contentType("application/json").content(candidate)).andExpect(status().isServiceUnavailable());
         var loaded = events.findById(eventId).orElseThrow();
-        assertEquals(teamId, loaded.getWinnerTeamId()); assertFalse(loaded.isPrizePaid());
+        assertEquals(teamId, loaded.getWinnerTeamId());
+        assertFalse(loaded.isPrizePaid());
         assertEquals(HackathonStatus.REVIEW, loaded.getStatus());
+
+        client.perform(post(path + "/winner").header("X-Session-Token", token)
+                .contentType("application/json").content(candidate)).andExpect(status().isOk());
+        verify(payment, times(1)).payPrize(eq(eventId), any(BigDecimal.class), eq(teamName));
+        client.perform(post(path + "/pay-prize").header("X-Session-Token", token)).andExpect(status().isOk());
+        var closed = events.findById(eventId).orElseThrow();
+        assertEquals(teamId, closed.getWinnerTeamId());
+        assertEquals(HackathonStatus.CLOSED, closed.getStatus());
+        assertEquals("receipt-after-retry", closed.getPrizeReceiptId());
+        verify(payment, times(2)).payPrize(eq(eventId), any(BigDecimal.class), eq(teamName));
     }
 
     @Test void prematureClosingAndUnauthorizedPaymentAreRejected() {

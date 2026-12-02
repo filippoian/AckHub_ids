@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import tools.jackson.databind.ObjectMapper;
+import java.math.BigDecimal;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.*;
@@ -77,6 +78,7 @@ class FinalApiWorkflowTest {
         LocalDateTime now = LocalDateTime.now();
         Hackathon event = new Hackathon();
         event.setStatus(HackathonStatus.RUNNING);
+        event.setPrizeAmount(BigDecimal.ZERO);
         event.setStartDate(now.minusHours(1));
         event.setEndDate(now.plusHours(1));
         event.setSubmissionDeadline(event.getEndDate());
@@ -116,21 +118,44 @@ class FinalApiWorkflowTest {
         var initial = Map.of("score", 20, "comment", "giudizio");
         assertEquals(409, call("PUT", evaluationPath, judge, initial, false).statusCode());
         assertEquals(400, call("POST", evaluationPath, judge, Map.of("comment", "manca il voto"), false).statusCode());
+        assertEquals(400, call("POST", evaluationPath, judge,
+                Map.of("score", new BigDecimal("30.5"), "comment", "voto decimale"), false).statusCode());
         var evaluated = call("POST", evaluationPath, judge, initial, false);
         assertEquals(200, evaluated.statusCode(), evaluated.body());
         assertEquals(409, call("POST", evaluationPath, judge, initial, false).statusCode());
+        assertEquals(400, call("PUT", evaluationPath, judge,
+                Map.of("score", new BigDecimal("25.5")), false).statusCode());
         var revised = call("PUT", evaluationPath, judge, Map.of("score", 25), false);
         assertEquals(200, revised.statusCode(), revised.body());
         assertEquals(json.readTree(evaluated.body()).path("evaluationId"), json.readTree(revised.body()).path("evaluationId"));
         assertEquals(25, json.readTree(revised.body()).path("baseScore").asInt());
         assertEquals("giudizio", json.readTree(revised.body()).path("comment").asText());
 
-        String declarationPath = "/api/staff/organizer/hackathons/" + hackathonId + "/proclamation";
+        long warning = reports.save(new ViolationReport(0, hackathonId, team.getTeamId(),
+                6613, "ammonizione di prova", now, "TEAM_WARNED")).getReportId();
+        String warningPath = "/api/staff/judge/warnings/" + warning + "/evaluation";
+        assertEquals(400, call("POST", warningPath, judge,
+                Map.of("penalty", new BigDecimal("2.7")), false).statusCode());
+        assertFalse(reports.findById(warning).orElseThrow().isPenaltyEvaluated());
+        assertEquals(200, call("POST", warningPath, judge, Map.of("penalty", 2), false).statusCode());
+
+        String organizerPath = "/api/staff/organizer/hackathons/" + hackathonId;
+        String declarationPath = organizerPath + "/proclamation";
         var preview = call("GET", declarationPath, organizer, null, false);
         assertEquals(200, preview.statusCode(), preview.body());
         assertTrue(json.readTree(preview.body()).path("canProclaim").asBoolean());
         assertTrue(json.readTree(preview.body()).path("teams").get(0).path("eligible").asBoolean());
         assertEquals(400, call("GET", declarationPath, judge, null, false).statusCode());
+
+        var proclaimed = call("POST", organizerPath + "/winner", organizer, Map.of("teamId", team.getTeamId()), false);
+        assertEquals(200, proclaimed.statusCode(), proclaimed.body());
+        var prize = json.readTree(proclaimed.body());
+        assertEquals("true", prize.path("prizePaid").asText());
+        assertEquals("CLOSED", prize.path("phase").asText());
+        assertEquals("ZERO-" + hackathonId, prize.path("receiptId").asText());
+        var repeated = call("POST", organizerPath + "/winner", organizer, Map.of("teamId", team.getTeamId()), false);
+        assertEquals(200, repeated.statusCode(), repeated.body());
+        assertEquals(prize.path("receiptId"), json.readTree(repeated.body()).path("receiptId"));
     }
 
     @Test void newEventReportAndSupportEndpointsUseSessionIdentity() throws Exception {

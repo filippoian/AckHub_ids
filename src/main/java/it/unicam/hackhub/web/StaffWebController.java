@@ -30,6 +30,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Comparator;
@@ -144,7 +145,7 @@ public class StaffWebController {
         evaluationController.assertHackathonInReviewForJudge(staffId, hackathonId);
         ensureSubmissionBelongsToHackathon(staffId, hackathonId, submissionId);
         return EvaluationResponse.from(evaluationController.updateEvaluation(
-                staffId, submissionId, request.score(), request.comment()));
+                staffId, submissionId, exactInteger(request.score(), "Il voto"), request.comment()));
     }
 
     // Recupera la valutazione corrente di una submission.
@@ -300,7 +301,7 @@ public class StaffWebController {
         return hackathonController.viewProclamation(SessionAuth.requireStaffId(sessionStore, token), hackathonId);
     }
 
-    // Imposta il winner dell'hackathon.
+    // Il vincitore è già salvato quando parte il tentativo di pagamento.
     @PostMapping("/organizer/hackathons/{hackathonId}/winner")
     public Map<String, String> setWinner(
             @PathVariable long hackathonId,
@@ -311,9 +312,25 @@ public class StaffWebController {
             throw new IllegalArgumentException("Team non valido");
         }
 
-        Hackathon event = hackathonController.setWinner(staffId, hackathonId, request.teamId());
-        return Map.of("status", "ok", "winnerTeamId", String.valueOf(event.getWinnerTeamId()),
-                "prizePaid", String.valueOf(event.isPrizePaid()));
+        var registration = hackathonController.registerWinner(staffId, hackathonId, request.teamId());
+        Hackathon event = registration.event();
+        Map<String, String> response = new LinkedHashMap<>();
+        response.put("status", "ok");
+        response.put("winnerTeamId", String.valueOf(event.getWinnerTeamId()));
+        String receiptId = event.getPrizeReceiptId();
+        if (registration.newlyRegistered()) {
+            var prize = hackathonController.payPrizeResult(staffId, hackathonId);
+            response.put("phase", prize.phase().name());
+            response.put("prizePaid", String.valueOf(prize.prizePaid()));
+            response.put("result", prize.result());
+            receiptId = prize.receiptId();
+            if (prize.lastErrorMessage() != null) response.put("lastErrorMessage", prize.lastErrorMessage());
+        } else {
+            response.put("phase", event.getStatus().name());
+            response.put("prizePaid", String.valueOf(event.isPrizePaid()));
+        }
+        if (receiptId != null) response.put("receiptId", receiptId);
+        return response;
     }
 
     // Tenta il pagamento del premio al winner.
@@ -485,10 +502,10 @@ public class StaffWebController {
             @RequestHeader(value = SESSION_TOKEN_HEADER, required = false) String token) {
         long staffId = SessionAuth.requireStaffId(sessionStore, token);
         if (request == null || request.penalty() == null) throw new IllegalArgumentException("Penalità obbligatoria");
-        return evaluationController.evaluateWarning(staffId, reportId, request.penalty());
+        return evaluationController.evaluateWarning(staffId, reportId, exactInteger(request.penalty(), "La penalità"));
     }
 
-    private record WarningEvaluationRequest(Integer penalty) { }
+    private record WarningEvaluationRequest(BigDecimal penalty) { }
 
     // Controlla che la submission appartenga davvero all'hackathon richiesto.
     private void ensureSubmissionBelongsToHackathon(long staffId, long hackathonId, long submissionId) {
@@ -501,14 +518,24 @@ public class StaffWebController {
         if (request == null) {
             throw new IllegalArgumentException("Dati valutazione non validi");
         }
-        if (request.score() == null || request.score() < 0 || request.score() > 30) {
+        Integer score = exactInteger(request.score(), "Il voto");
+        if (score == null || score < 0 || score > 30) {
             throw new IllegalArgumentException("Score non valido");
         }
         String comment = request.comment();
         if (comment == null || comment.isBlank()) {
             throw new IllegalArgumentException("Commento non valido");
         }
-        return new ValidateInput(request.score(), comment.trim());
+        return new ValidateInput(score, comment.trim());
+    }
+
+    private Integer exactInteger(BigDecimal value, String field) {
+        if (value == null) return null;
+        try {
+            return value.intValueExact();
+        } catch (ArithmeticException ex) {
+            throw new IllegalArgumentException(field + " deve essere un numero intero valido");
+        }
     }
 
     private LocalDate toDate(java.time.LocalDateTime dateTime) {
@@ -534,7 +561,7 @@ public class StaffWebController {
     private record AddMentorsRequest(List<Long> mentorIds) {
     }
 
-    private record EvaluateRequest(Integer score, String comment) {
+    private record EvaluateRequest(BigDecimal score, String comment) {
     }
 
     private record EvaluationResponse(
