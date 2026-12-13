@@ -106,6 +106,7 @@ public class HackathonController {
         List<StaffSelectView> result = new ArrayList<>();
         for (StaffMember staffMember : staffMemberRepository.findAll()) {
             long staffId = staffMember.getStaffId();
+            if (!hasAnyAssignmentWithRole(staffId, role)) continue;
             result.add(new StaffSelectView(
                     staffId,
                     safe(staffMember.getStaffUsername()),
@@ -167,7 +168,7 @@ public class HackathonController {
             throw new IllegalArgumentException("Almeno un mentor e richiesto");
         }
         if (judgeStaffId <= 0) throw new IllegalArgumentException("Judge non valido");
-        // Judge e mentor devono avere davvero quel ruolo.
+        // I ruoli sono assegnati per evento. Verifica che i profili esistano.
 
         Set<Long> mentorIds = new LinkedHashSet<>();
         for (Long mentorId : mentorStaffIds) {
@@ -560,7 +561,7 @@ public class HackathonController {
         }
     }
 
-    // Permesso creazione: organizer gia' assegnato o caso iniziale senza organizer.
+    // Permesso creazione: organizer già assegnato.
     private void ensureCanCreateHackathon(long currentStaffId) {
         staffMemberRepository.findById(currentStaffId)
                 .orElseThrow(() -> new IllegalArgumentException("Organizer non trovato"));

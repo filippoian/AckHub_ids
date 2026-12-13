@@ -9,14 +9,15 @@ import it.unicam.hackhub.repository.HackathonRepository;
 import it.unicam.hackhub.repository.StaffAssignmentRepository;
 import it.unicam.hackhub.repository.StaffMemberRepository;
 import it.unicam.hackhub.security.PasswordHasher;
-import org.springframework.boot.CommandLineRunner;
+import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Component
-public class DataSeeder implements CommandLineRunner {
+public class DataSeeder implements SmartInitializingSingleton {
     private static final String ORGANIZER_USERNAME = "organizer1";
     private static final String JUDGE_USERNAME = "judge1";
     private static final String MENTOR_USERNAME = "mentor1";
@@ -36,9 +37,10 @@ public class DataSeeder implements CommandLineRunner {
         this.staffAssignmentRepository = staffAssignmentRepository;
     }
 
+    // Completa il seed prima che il server inizi ad accettare richieste.
     @Override
-    // Entry point Spring del seed dati.
-    public void run(String... args) {
+    @Transactional
+    public void afterSingletonsInstantiated() {
         seed();
     }
 
@@ -52,13 +54,21 @@ public class DataSeeder implements CommandLineRunner {
         StaffMember judgeTwo = ensureStaff("Judge Two", JUDGE_TWO_USERNAME, "judge2pass");
         StaffMember mentorTwo = ensureStaff("Mentor Two", MENTOR_TWO_USERNAME, "mentor2pass");
 
+        // Le assegnazioni restano anche dopo una rinomina o eliminazione logica.
+        // Evita di ricreare le demo e di violare il vincolo di unicità sul nome.
+        if (!staffAssignmentRepository.findByStaffId(organizerOne.getStaffId()).isEmpty()
+                && !staffAssignmentRepository.findByStaffId(organizerTwo.getStaffId()).isEmpty()) {
+            return;
+        }
+
+        LocalDateTime now = LocalDateTime.now().withNano(0);
         Hackathon hackathonOne = ensureHackathon(
                 "HackHub Demo 1",
                 "Regolamento demo 1",
-                LocalDateTime.of(2026, 3, 15, 23, 59),
-                LocalDateTime.of(2026, 3, 20, 9, 0),
-                LocalDateTime.of(2026, 3, 22, 18, 0),
-                LocalDateTime.of(2026, 3, 21, 20, 0),
+                now.plusDays(7),
+                now.plusDays(10),
+                now.plusDays(12),
+                now.plusDays(12),
                 "Ancona",
                 new BigDecimal("2500.00"),
                 5,
@@ -68,10 +78,10 @@ public class DataSeeder implements CommandLineRunner {
         Hackathon hackathonTwo = ensureHackathon(
                 "HackHub Demo 2",
                 "Regolamento demo 2",
-                LocalDateTime.of(2026, 4, 10, 23, 59),
-                LocalDateTime.of(2026, 4, 15, 9, 0),
-                LocalDateTime.of(2026, 4, 17, 18, 0),
-                LocalDateTime.of(2026, 4, 16, 20, 0),
+                now.minusDays(5),
+                now.minusDays(2),
+                now.plusDays(2),
+                now.plusDays(2),
                 "Camerino",
                 new BigDecimal("5000.00"),
                 4,

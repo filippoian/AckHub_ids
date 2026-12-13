@@ -95,4 +95,22 @@ class ProfileWorkflowTest {
         assertNull(auth.login("USER", a.profile().userName(), "password").principalId());
         assertThrows(IllegalArgumentException.class, () -> teams.inviteUser(b.profile().userId(), otherTeam, id));
     }
+
+    @Test
+    void freshSaltForEverySecret() {
+        String hash = PasswordHasher.hashPassword("prova");
+        assertNotEquals(hash, PasswordHasher.hashPassword("prova"));
+        assertTrue(PasswordHasher.verifyPassword("prova", hash));
+        assertFalse(PasswordHasher.verifyPassword("errata", hash));
+        assertFalse(PasswordHasher.verifyPassword("prova", hash + "0"));
+        assertFalse(PasswordHasher.verifyPassword("prova", null));
+    }
+
+    @Test
+    void recognizesExistingSha256WithoutWritingNewLegacyHashes() {
+        String legacy = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        assertTrue(PasswordHasher.verifyPassword("abc", legacy));
+        assertFalse(PasswordHasher.verifyPassword("abc", "x".repeat(64)));
+        assertNotEquals(legacy, PasswordHasher.hashPassword("abc"));
+    }
 }

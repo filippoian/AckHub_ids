@@ -20,13 +20,14 @@ public class MainMenu {
         System.out.println("HackHub CLI avviata. Digita 'help' per i comandi, 'exit' per uscire.");
         while (true) {
             System.out.print(prompt());
+            if (!scanner.hasNextLine()) return;
             String input = scanner.nextLine().trim();
             if (input.isEmpty()) {
                 continue;
             }
 
             if ("exit".equalsIgnoreCase(input) || "quit".equalsIgnoreCase(input)) {
-                System.out.println("Chiusura applicazione.");
+                System.out.println("CLI chiusa. Il server REST rimane attivo.");
                 return;
             }
             if ("help".equalsIgnoreCase(input)) {

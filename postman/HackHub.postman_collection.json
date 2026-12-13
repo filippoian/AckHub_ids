@@ -867,8 +867,9 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                  "const demo = pm.response.json().find(event => event.name === 'HackHub Demo 1');",
-                  "pm.test('L’elenco include l’hackathon di esempio', () => pm.expect(demo).to.exist);",
+                  "const events = pm.response.json();",
+                  "const demo = events.find(event => event.name === 'HackHub Demo 1') || events[0];",
+                  "pm.test('È disponibile un evento pubblico con ID', () => pm.expect(demo.id).to.be.above(0));",
                   "if (demo) pm.environment.set('demoHackathonId', demo.id);"
                 ]
               }
@@ -881,7 +882,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["api", "hackathons"]
             },
-            "description": "Lista pubblica. Include 'HackHub Demo 1'/'HackHub Demo 2' seedati (scadenze ormai nel passato, usati solo per consultazione) e l'hackathon di test creato dalla cartella 4, una volta eseguita."
+            "description": "Lista pubblica. Include 'HackHub Demo 1'/'HackHub Demo 2' seedati (date relative al primo avvio, usati solo per consultazione) e l'hackathon di test creato dalla cartella 4, una volta eseguita."
           }
         },
         {
